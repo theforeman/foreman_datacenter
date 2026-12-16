@@ -25,7 +25,7 @@ module ForemanDatacenter
 
     initializer 'foreman_datacenter.register_plugin', :before => :finisher_hook do |_app|
       Foreman::Plugin.register :foreman_datacenter do
-        requires_foreman '>= 1.12'
+        requires_foreman '>= 5.0'
 
         security_block :datacenter do
 	  # Hosts
