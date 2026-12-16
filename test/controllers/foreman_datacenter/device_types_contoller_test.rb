@@ -31,6 +31,26 @@ module ForemanDatacenter
         assert_template 'edit'
       end
 
+      def test_new_submit_button_id
+        get :new, session: set_session_user
+        assert_select "form#new_device_type input[type=submit]"
+      end
+
+      def test_new_cancel_button_id
+        get :new, session: set_session_user
+        assert_select "a.btn-default[href='/datacenter/device_types']", text: /Cancel/
+      end
+      
+      def test_show_edit_button_id
+        get :show, params: { :id => ForemanDatacenter::DeviceType.first.to_param }, session: set_session_user
+        assert_select "a.btn-warning[href='/datacenter/device_types/#{ForemanDatacenter::DeviceType.first.id}/edit']"
+      end
+
+      def test_show_delete_button_id
+        get :show, params: { :id => ForemanDatacenter::DeviceType.first.to_param }, session: set_session_user
+        assert_select "a#init-modal[data-objecttype='device_type'][data-objectid='#{ForemanDatacenter::DeviceType.first.id}']"
+      end
+
       def test_update_valid
         ForemanDatacenter::DeviceType.any_instance.stubs(:valid?).returns(true)
         put :update, params: { id: @model.to_param, device_type: { model: @model.model, color: 'Green' } }, session: set_session_user
@@ -56,6 +76,11 @@ module ForemanDatacenter
         get :index, session: { :user => users(:one).id, :expires_at => 5.minutes.from_now }
         assert_response :forbidden
         assert_includes @response.body, 'view_device_types'
+      end
+
+      def test_edit_submit_button_id
+        get :edit, params: { :id => ForemanDatacenter::DeviceType.first }, session: set_session_user
+        assert_select "form#edit_device_type input[type=submit]"
       end
 
       test 'should not get show when not permitted' do

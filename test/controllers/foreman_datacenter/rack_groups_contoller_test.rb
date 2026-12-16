@@ -13,6 +13,26 @@ module ForemanDatacenter
       basic_pagination_per_page_test
       basic_pagination_rendered_test
 
+      def test_new_submit_button_id
+        get :new, session: set_session_user
+        assert_select "form#new_rack_group input[type=submit]"
+      end
+
+      def test_new_cancel_button_id
+        get :new, session: set_session_user
+        assert_select "a.btn-default[href='/datacenter/rack_groups']", text: /Cancel/
+      end
+
+      def test_show_edit_button_id
+        get :show, params: { :id => ForemanDatacenter::RackGroup.first.to_param }, session: set_session_user
+        assert_select "a.btn-warning[href='/datacenter/rack_groups/#{ForemanDatacenter::RackGroup.first.id}/edit']"
+      end
+
+      def test_show_delete_button_id
+        get :show, params: { :id => ForemanDatacenter::RackGroup.first.to_param }, session: set_session_user
+        assert_select "a#init-modal[data-objecttype='rack_group'][data-objectid='#{ForemanDatacenter::RackGroup.first.id}']"
+      end
+
       def test_create_invalid
         ForemanDatacenter::RackGroup.any_instance.stubs(:valid?).returns(false)
         post :create, params: { rack_group: { name: nil } }, session: set_session_user
@@ -23,6 +43,11 @@ module ForemanDatacenter
         ForemanDatacenter::RackGroup.any_instance.stubs(:valid?).returns(true)
         post :create, params: { rack_group: { name: name } }, session: set_session_user
         assert_redirected_to rack_groups_url
+      end
+
+      def test_edit_submit_button_id
+        get :edit, params: { :id => ForemanDatacenter::RackGroup.first }, session: set_session_user
+        assert_select "form#edit_rack_group input[type=submit]"
       end
 
       def test_update_invalid

@@ -13,6 +13,32 @@ module ForemanDatacenter
       basic_pagination_per_page_test
       basic_pagination_rendered_test
 
+      def test_new_submit_button_id
+        get :new, session: set_session_user
+        assert_select "form#new_platform input[type=submit]"
+      end
+
+      def test_new_cancel_button_id
+        get :new, session: set_session_user
+        assert_select "a.btn-default[href='/datacenter/platforms']", text: /Cancel/
+      end
+      
+      def test_show_edit_button_id
+        get :show, params: { :id => ForemanDatacenter::Platform.first.to_param }, session: set_session_user
+        assert_select "a.btn-warning[href='/datacenter/platforms/#{ForemanDatacenter::Platform.first.id}/edit']"
+      end
+
+      def test_show_delete_button_id
+        get :show, params: { :id => ForemanDatacenter::Platform.first.to_param }, session: set_session_user
+        assert_select "a#init-modal[data-objecttype='platform'][data-objectid='#{ForemanDatacenter::Platform.first.id}']"
+      end
+
+      test "should_show_platform" do
+        setup_user
+        get :show, params: { :id => ForemanDatacenter::Platform.first.to_param }, session: set_session_user
+        assert_response :success
+      end
+
       def test_create_invalid
         ForemanDatacenter::Platform.any_instance.stubs(:valid?).returns(false)
         post :create, params: { :platform => {:name => nil} }, session: set_session_user
@@ -23,6 +49,11 @@ module ForemanDatacenter
         ForemanDatacenter::Platform.any_instance.stubs(:valid?).returns(true)
         post :create, params: { :platform => {:name => name} }, session: set_session_user
         assert_redirected_to platforms_url
+      end
+
+      def test_edit_submit_button_id
+        get :edit, params: { :id => ForemanDatacenter::Platform.first }, session: set_session_user
+        assert_select "form#edit_platform input[type=submit]"
       end
 
       def test_update_invalid
