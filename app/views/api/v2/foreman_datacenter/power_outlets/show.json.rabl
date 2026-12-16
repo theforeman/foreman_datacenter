@@ -7,5 +7,5 @@ child :device do
 end
 
 child :power_port do
-  extends "api/v2/foreman_datacenter/power_port/base"
+  extends "api/v2/foreman_datacenter/power_ports/base"
 end

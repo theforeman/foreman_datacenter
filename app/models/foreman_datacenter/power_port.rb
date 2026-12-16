@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class PowerPort < ActiveRecord::Base
+  class PowerPort < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

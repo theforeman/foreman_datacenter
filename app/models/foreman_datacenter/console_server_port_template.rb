@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class ConsoleServerPortTemplate < ActiveRecord::Base
+  class ConsoleServerPortTemplate < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

@@ -13,7 +13,8 @@ module ForemanDatacenter
         error e.to_s
         search = resource_base.search_for ''
       end
-      @hosts = search.includes(:device, :operatingsystem, :environment, :model, :compute_resource).
+      # :environment only exists when foreman_puppet is installed, so it is not preloaded here
+      @hosts = search.includes(:device, :operatingsystem, :model, :compute_resource).
         paginate(:page => params[:page], :per_page => params[:per_page])
     end
 

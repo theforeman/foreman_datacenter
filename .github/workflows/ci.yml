@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'master'
+      - '*-stable'
+
+concurrency:
+  group: ${{ github.ref_name }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Ruby (Foreman 5.0)
+    uses: theforeman/actions/.github/workflows/foreman_plugin.yml@v1
+    with:
+      plugin: foreman_datacenter
+      foreman_version: 5.0-stable

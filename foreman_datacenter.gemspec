@@ -8,6 +8,7 @@ Gem::Specification.new do |s|
   s.authors     = ['Pavel Ivanov', 'Eugene Loginov']
   s.email       = ['foreman@cloudevelops.com']
   s.homepage    = 'https://github.com/theforeman/foreman_datacenter'
+  s.license     = 'GPL-3.0-or-later'
   s.summary     = 'A plugin that lets you document your servers in a datacenter'
   # also update locale/gemspec.rb
   s.description = 'A plugin that lets you document your servers in a datacenter'

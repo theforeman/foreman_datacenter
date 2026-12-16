@@ -17,11 +17,8 @@ module ForemanDatacenter
 
     def show
       @device = ForemanDatacenter::Device.includes(
-        power_ports: [:power_outlet, :device],
-        power_outlets: [:device, :power_port],
-        console_ports: [:console_server_port, :device],
-        console_server_ports: [:console_port, :device],
-        device_bays: [:installed_device],
+        power_ports: [:power_outlet],
+        console_ports: [:console_server_port],
         comments: [:user]
       ).find(params[:id])
       @comments = @device.comments
@@ -45,7 +42,9 @@ module ForemanDatacenter
     end
 
     def create
-      @device = ForemanDatacenter::Device.new(device_params.merge(host_id: params[:host_id]))
+      attributes = device_params
+      attributes = attributes.merge(host_id: params[:host_id]) if params[:host_id].present?
+      @device = ForemanDatacenter::Device.new(attributes)
 
       if @device.save
         process_success success_redirect: device_url(@device)
@@ -63,21 +62,10 @@ module ForemanDatacenter
     end
 
     def destroy
-      unless params['object_only']
-        if @device.destroy
-          process_success success_redirect: "/datacenter/devices"
-        else
-          process_error object: @device
-        end
+      if @device.destroy
+        process_success success_redirect: "/datacenter/devices"
       else
-        if @device.host
-          @device.host.destroy
-          new_device_name = "Unassigned device (former: #{@device.name})"
-          @device.update(name: new_device_name)
-          process_success success_redirect: '/datacenter/devices', success_msg: 'Associated host deleted'
-        else
-          process_error success_redirect: '/datacenter/devices', error_msg: 'Associated host not found'
-        end
+        process_error object: @device
       end
     end
 
@@ -110,7 +98,7 @@ module ForemanDatacenter
       @device.non_management_interfaces.
         where(id: params[:interfaces]).
         destroy_all
-      redirect_to device_url(@device)
+      process_success(success_msg: "Selected interfaces were successfully destroyed.", success_redirect: device_url(id: @device))
     end
 
     def qr_code
@@ -121,11 +109,9 @@ module ForemanDatacenter
 
     def sync_interfaces_with_host
       if @device.sync_interfaces_with_host
-        notice("Device successfully synchronized.")
-        redirect_to device_url(@device)
+        process_success(success_msg: "Device successfully synchronized.", success_redirect: device_url(id: @device))
       else
-        error("Unsuccessful synchronization.")
-        redirect_to device_url(@device)
+        process_error(error_msg: "Unsuccessfully synchronization.", redirect: device_url(@device))
       end
     end
 
@@ -154,4 +140,3 @@ module ForemanDatacenter
     end
   end
 end
-

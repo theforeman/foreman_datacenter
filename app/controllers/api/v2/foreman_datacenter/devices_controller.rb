@@ -24,34 +24,36 @@ module Api
 
 	def_param_group :device do
 	  param :device, Hash, :required => true, :action_aware => true do
-            param :device_type_id, :number, :desc => N_("DeviceType ID")
-            param :device_role_id, :number, :desc => N_("DeviceRole ID")
+            param :device_type_id, :number, :required => true, :desc => N_("DeviceType ID")
+            param :device_role_id, :number, :required => true, :desc => N_("DeviceRole ID")
             param :platform_id, :number, :desc => N_("Platform ID")
 	    param :name, String, :required => true
-	    param :serial, String, :required => true
-            param :rack_id, :number, :desc => N_("Rack ID")
-	    param :position, :number, :required => true
-	    param :face, :number, :required => true
-	    param :status, :number, :required => true
-	    param :primary_ip4, String, :required => true
-	    param :primary_ip6, String, :required => true
-	    param :host_id, :number, :required => true
-	    param :side, :number, :required => true
-	    param :size, :number, :required => true
-	    param :organization_id, :number, :required => true
-	    param :location_id, :number, :required => true
+	    param :serial, String
+            param :rack_id, :number, :required => true, :desc => N_("Rack ID")
+	    param :position, :number
+	    param :face, String, :desc => N_("front or rear")
+	    param :status, String, :desc => N_("active or offline")
+	    param :primary_ip4, String
+	    param :primary_ip6, String
+	    param :host_id, :number
+	    param :side, String, :desc => N_("left, right or full")
+	    param :size, :number
+	    param :organization_id, :number
+	    param :location_id, :number
 	  end
 	end
 
-	api :POST, "/foreman_datacenter/devices", N_("Create a rack group")
+	api :POST, "/foreman_datacenter/devices", N_("Create a device")
 	param_group :device, :as => :create
 
 	def create
-	  @device = ::ForemanDatacenter::Device.new(device_params.merge(host_id: params[:host_id]))
+	  attributes = device_params
+	  attributes = attributes.merge(host_id: params[:host_id]) if params[:host_id].present?
+	  @device = ::ForemanDatacenter::Device.new(attributes)
 	  process_response @device.save
 	end
 
-	api :PUT, "/foreman_datacenter/devices/:id/", N_("Update a rack group")
+	api :PUT, "/foreman_datacenter/devices/:id/", N_("Update a device")
 	param :id, :identifier, :required => true
 	param_group :device
 
@@ -59,7 +61,7 @@ module Api
 	  process_response @device.update(device_params)
 	end
 
-	api :DELETE, "/foreman_datacenter/devices/:id/", N_("Delete a rack group")
+	api :DELETE, "/foreman_datacenter/devices/:id/", N_("Delete a device")
 	param :id, :identifier, :required => true
 
 	def destroy
@@ -75,7 +77,7 @@ module Api
             destroy_all
         end
     
-	api :GET, "/foreman_datacenter/devices/:id/sync_interfaces_with_host", N_("Sync interfaces with host")
+	api :PUT, "/foreman_datacenter/devices/:id/sync_interfaces_with_host", N_("Sync interfaces with host")
 	param :id, :identifier, :required => true
 
         def sync_interfaces_with_host

@@ -12,7 +12,7 @@ module Api
         api :GET, "/foreman_datacenter/power_ports/", N_("List all PowerPorts")
 
         def index
-          @power_ports = resource_scope_for_index.where.not(power_outlet_id: nil)
+          @power_ports = resource_scope_for_index
         end
 
         api :GET, "/foreman_datacenter/power_ports/:id/", N_("Show a PowerPort")
@@ -59,7 +59,7 @@ module Api
 
 	def connect
           power_outlet = ::ForemanDatacenter::PowerOutlet.find(params[:power_outlet_id])
-          @power_port.connect(
+          process_response @power_port.connect(
             power_outlet,
             params[:connection_status]
           )
@@ -88,6 +88,16 @@ module Api
 	def planned
           process_response @power_port.planned!
 	end
+
+        private
+
+        # The index lists only connected/planned ports, like the connection pages of the UI.
+        # The filter is part of the scope (not applied after pagination), so that the
+        # total/subtotal in the response match the results.
+        def resource_scope(options = {})
+          scope = super
+          action_name == 'index' ? scope.where.not(power_outlet_id: nil) : scope
+        end
       end
     end
   end

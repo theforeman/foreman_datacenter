@@ -3,7 +3,7 @@ module ForemanDatacenter
     include Foreman::Controller::AutoCompleteSearch
     include ForemanDatacenter::Controller::Parameters::Site
 
-    before_action :find_resource, only: [:show, :edit, :update, :destroy, :move]
+    before_action :find_resource, only: [:show, :edit, :update, :destroy, :move, :racks]
 
     def index
       @sites = resource_base_search_and_page
@@ -48,6 +48,12 @@ module ForemanDatacenter
       else
         process_error object: @site
       end
+    end
+
+    def racks
+      @rack_groups = @site.rack_groups.includes(racks: [devices: [:device_role]])
+      @ungrouped_racks = @site.racks.where(rack_group_id: nil)#.includes(:device_role)
+      process_error redirect: site_path(@site), error_msg: 'Current site haven\'t any Racks.' if (@rack_groups.empty? && @ungrouped_racks.empty?)
     end
 
     def move

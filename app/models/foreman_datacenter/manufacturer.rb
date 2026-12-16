@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class Manufacturer < ActiveRecord::Base
+  class Manufacturer < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

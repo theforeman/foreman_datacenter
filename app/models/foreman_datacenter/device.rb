@@ -1,12 +1,13 @@
 module ForemanDatacenter
-  class Device < ActiveRecord::Base
+  class Device < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
 
     belongs_to :device_type, class_name: 'ForemanDatacenter::DeviceType'
     belongs_to :device_role, class_name: 'ForemanDatacenter::DeviceRole'
     belongs_to :platform, class_name: 'ForemanDatacenter::Platform'
     belongs_to :rack, class_name: 'ForemanDatacenter::Rack'
-    has_many :device_bays, class_name: 'ForemanDatacenter::DeviceBay', dependent: :destroy
+    # Fixed order: a bay keeps its position whether it is populated or not
+    has_many :device_bays, -> { order(:id) }, class_name: 'ForemanDatacenter::DeviceBay', dependent: :destroy
     has_one :parent_device_bay, class_name: 'ForemanDatacenter::DeviceBay', foreign_key: 'installed_device_id'#, dependent: :destroy
     has_many :power_outlets, class_name: 'ForemanDatacenter::PowerOutlet', dependent: :destroy
     has_many :power_ports, class_name: 'ForemanDatacenter::PowerPort', dependent: :destroy
@@ -18,7 +19,8 @@ module ForemanDatacenter
     has_many :modules, class_name: 'ForemanDatacenter::DeviceModule', dependent: :destroy
     has_one :ipmi_interface, -> { where(name: 'ipmi', mgmt_only: true) }, class_name: 'ForemanDatacenter::DeviceInterface', dependent: :destroy
     has_one :mgmt_interface, -> { where(name: 'mgmt', mgmt_only: true) }, class_name: 'ForemanDatacenter::DeviceInterface', dependent: :destroy
-    belongs_to_host
+    # `belongs_to_host` is only available on ApplicationRecord in recent Foreman
+    belongs_to :host, class_name: 'Host::Managed', foreign_key: :host_id, optional: true
     has_one :management_device, class_name: 'ForemanDatacenter::ManagementDevice', dependent: :destroy
     has_one :site, through: :rack
 
@@ -34,6 +36,7 @@ module ForemanDatacenter
     validates :serial, length: { maximum: 50 }
     validates :rack_id, presence: true
     validates :position, numericality: { only_integer: true }, allow_nil: true
+    validate :correct_position
 
     after_create :create_interfaces
     after_create :import_interfaces_from_host
@@ -51,10 +54,10 @@ module ForemanDatacenter
     scoped_search in: :device_role, on: :name, complete_value: true, rename: :role
     scoped_search in: :device_type, on: :model, complete_value: true, rename: :type
     scoped_search in: :platform, on: :name, complete_value: true, rename: :platform
-    scoped_search in: :comments, on: :content, complete_value: true, rename: :comment
+    scoped_search in: :comments, on: :content, complete_value: true, rename: :comments
 
     delegate :site_id, to: :rack, allow_nil: true
-    delegate :manufacturer_id, :is_console_server, :is_pdu, :is_network_device,
+    delegate :manufacturer, :manufacturer_id, :is_console_server, :is_pdu, :is_network_device,
              to: :device_type, allow_nil: true
     delegate :console_url, :login, :password, to: :management_device
     delegate :hostname, to: :host, allow_nil: true
@@ -70,6 +73,10 @@ module ForemanDatacenter
 
     def parent?
       device_type.try(:subdevice_role) == 'Parent'
+    end
+
+    def child?
+      device_type.try(:subdevice_role) == 'Child'
     end
 
     def free_interfaces
@@ -136,6 +143,42 @@ module ForemanDatacenter
             )
           end
         end
+      end
+    end
+
+    def correct_position
+      # devices without a position (blades, PDUs, ...) or without a rack have nothing to check
+      return if position.nil? || rack.nil?
+
+      if position > 0
+        grid_template = JSON.parse(self.rack.grid_template_areas)
+        correct_pos = true
+        pos = []
+        sz = (size == 0 || size == 1) ? [position] : [*position..(position + (size - 1))]
+        sd = (side.nil?) ? "full" : side
+        sz.each do |i|
+          if grid_template["#{i}"].is_a?(Hash)
+            if grid_template["#{i}"].key?("full") &&  grid_template["#{i}"]["full"] != "device-#{self.id}"
+              correct_pos = false
+              pos << "#{i}(full)"
+            end
+            if sd == "full"
+              ["left", "right"].each do |s|
+                if grid_template["#{i}"].key?("#{s}") && grid_template["#{i}"]["#{s}"] != "device-#{self.id}"
+                  correct_pos = false
+                  pos << "#{i}(#{s})"
+                end
+              end
+            else
+              if grid_template["#{i}"].key?("#{sd}") && grid_template["#{i}"]["#{sd}"] != "device-#{self.id}"
+                correct_pos = false
+                pos << "#{i}(#{sd})"
+              end
+            end
+          end
+        end
+        pos.uniq!
+        errors.add(:position, "Positions: #{pos.join(', ')} already taken") if correct_pos == false
       end
     end
 

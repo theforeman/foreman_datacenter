@@ -5,7 +5,70 @@ Foreman::Application.routes.draw do
     # new v2 routes that point to v2
     scope "(:apiv)", :module => :v2, :defaults => {:apiv => 'v2'}, :apiv => /v2/, :constraints => ApiConstraints.new(:version => 2, :default => true) do
       scope 'foreman_datacenter', module: :foreman_datacenter do
-        resources :sites
+        api_only = { except: [:new, :edit] }
+
+        resources :sites, **api_only
+        resources :racks, **api_only
+        resources :rack_groups, **api_only
+        resources :device_roles, **api_only
+        resources :manufacturers, **api_only
+        resources :platforms, **api_only
+        resources :device_types, **api_only
+        resources :devices, **api_only do
+          member do
+            delete :destroy_interfaces
+            put :sync_interfaces_with_host
+          end
+        end
+        resources :device_bays, **api_only do
+          member do
+            patch :populate
+            delete :depopulate
+          end
+        end
+        resources :device_interfaces, **api_only do
+          resources :device_interface_connections, only: [:create]
+        end
+        resources :device_interface_connections, only: [:index, :show, :destroy] do
+          member do
+            patch :planned
+            patch :connected
+          end
+        end
+        # alias of the documented path /foreman_datacenter/connections
+        resources :device_interface_connections, only: [:index], path: 'connections'
+
+        resources :device_modules, **api_only
+        resources :management_devices, **api_only
+        resources :power_ports, **api_only do
+          member do
+            patch :connect, :connected, :disconnect, :planned
+          end
+        end
+        resources :power_outlets, **api_only do
+          member do
+            patch :connect, :disconnect
+          end
+        end
+        resources :console_ports, **api_only do
+          member do
+            patch :connect, :connected, :disconnect, :planned
+          end
+        end
+        resources :console_server_ports, **api_only do
+          member do
+            patch :connect, :disconnect
+          end
+        end
+
+        # Templates of a device type: no update
+        template_actions = { only: [:index, :show, :create, :destroy] }
+        resources :device_bay_templates, **template_actions
+        resources :interface_templates, **template_actions
+        resources :power_port_templates, **template_actions
+        resources :power_outlet_templates, **template_actions
+        resources :console_port_templates, **template_actions
+        resources :console_server_port_templates, **template_actions
       end
     end
   end
@@ -14,20 +77,82 @@ Foreman::Application.routes.draw do
   get 'datacenter/import_to_device', to: 'hosts#import_to_device',
       as: 'import_to_device'
 
-  get '/api/:controller/(:action(/*welcome))'
+  # get '/api/:controller/(:action(/*welcome))'
   # get '/datacenter/(:controller)/help', :action => 'welcome', :as => "help"
 
   scope 'datacenter', module: :foreman_datacenter do
-    resources :comments, only: [:new, :edit, :create, :update]
-    resources :sites
+
+    welcoming_controllers = [
+      'console_ports',
+      'device_interface_connections',
+      'device_interface_connections',
+      'device_roles',
+      'device_types',
+      'devices',
+      'manufacturers',
+      'platforms',
+      'power_ports',
+      'rack_groups',
+      'racks',
+      'sites',
+    ]
+
+    welcoming_controllers.each do |welcoming_controller|
+      get "#{welcoming_controller}/help", :action => :welcome, :controller => welcoming_controller
+    end
+
+    post :site_update_associated_objects, to: "sites#update_associated_objects"
+    post :rack_group_update_associated_objects, to: "rack_groups#update_associated_objects"
+    post :rack_update_associated_objects, to: "racks#update_associated_objects"
+    resources :comments, only: [:edit, :update, :destroy, :new]
+    resources :sites do
+      member do
+        get :move
+        get :racks
+      end
+      collection do
+        get 'auto_complete_search'
+      end
+    end
     resources :racks do
+      member do
+        get :export_to_csv
+        get :move
+      end
+      collection do
+        get 'auto_complete_search'
+      end
       get :rack_groups, on: :collection
     end
-    resources :rack_groups
-    resources :platforms
-    resources :device_roles
-    resources :manufacturers
+    resources :rack_groups do
+      member do
+        get :move
+        get :racks
+      end
+      collection do
+        get 'auto_complete_search'
+      end
+      resources :comments, only: [:create]
+    end
+    resources :platforms do
+      collection do
+        get 'auto_complete_search'
+      end
+    end
+    resources :device_roles do
+      collection do
+        get 'auto_complete_search'
+      end
+    end
+    resources :manufacturers do
+      collection do
+        get 'auto_complete_search'
+      end
+    end
     resources :device_types do
+      collection do
+        get 'auto_complete_search'
+      end
       resources :interface_templates, only: [:new, :create, :destroy],
                 path: 'interfaces' do
         get :new_management, on: :collection
@@ -44,6 +169,7 @@ Foreman::Application.routes.draw do
                 path: 'device_bays'
     end
     resources :devices do
+      resources :comments, only: [:create]
       collection do
         get :device_types, :racks, :for_rack, :device_type_size, :site_racks
         get :auto_complete_search
@@ -97,16 +223,23 @@ Foreman::Application.routes.draw do
       resources :device_modules, except: [:show, :index], shallow: true
       resources :management_devices, only: [:new, :create, :edit, :update, :destroy],
                 shallow: true
-
-      resources :comments, only: [:create, :destroy]
     end
     resources :device_interface_connections, only: [:index], path: 'connections' do
+      collection do
+        get 'auto_complete_search'
+      end
       get :interfaces, on: :collection
     end
     resources :console_ports, only: [:index] do
+      collection do
+        get 'auto_complete_search'
+      end
       get :for_device, on: :collection
     end
     resources :power_ports, only: [:index] do
+      collection do
+        get 'auto_complete_search'
+      end
       get :for_device, on: :collection
     end
     resources :console_server_ports, only: [] do

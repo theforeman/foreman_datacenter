@@ -56,19 +56,15 @@ module Api
           nil
         end
 
+        # See ForemanDatacenter::ApplicationController#action_permission
+        EDIT_LEVEL_ACTIONS = %w[connect connected planned disconnect populate depopulate].freeze
+
         def action_permission
-          case params[:action]
-            when 'connect'
-              'connect'
-            when 'planned'
-              'planned'
-            when 'connected'
-              'connected'
-            when 'disconnect'
-              'disconnect'
-            else
-              super
-          end
+          return 'edit' if EDIT_LEVEL_ACTIONS.include?(params[:action])
+          # there is no destroy_device_interface_connections; edit_device_interface_connections grants destroy
+          return 'edit' if controller_name == 'device_interface_connections' && params[:action] == 'destroy'
+
+          super
         end
 
       end

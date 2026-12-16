@@ -3,10 +3,10 @@ module ForemanDatacenter
     include Foreman::Controller::AutoCompleteSearch
     include ForemanDatacenter::Controller::Parameters::DeviceInterfaceConnection
 
-    before_action :find_resource, only: [:destroy, :planned, :connected]
+    before_action :find_resource, only: [:destroy, :planned, :connected, :edit]
 
     def index
-      @device_interface_connections = resource_base_search_and_page.includes(:second_interface, first_interface: [:device])
+      @device_interface_connections = resource_base_search_and_page.includes(second_interface: [:device], first_interface: [:device])
     end
 
     def new
@@ -15,13 +15,16 @@ module ForemanDatacenter
       )
     end
 
+    def edit
+      @device = @device_interface_connection.first_device
+    end
+
     def create
       @device_interface_connection = ForemanDatacenter::DeviceInterfaceConnection.new(device_interface_connection_params.merge(interface_a: params[:device_interface_id]))
       @device_interface_connection.first_interface = get_device_interface
 
       if @device_interface_connection.save
-        redirect_to device_url(@device_interface_connection.first_interface.device),
-                    notice: 'Connection was successfully created.'
+        process_success(success_msg: "Connection was successfully created.", success_redirect: device_url(id: @device_interface_connection.first_interface.device))
       else
         process_error object: @device_interface_connection
       end

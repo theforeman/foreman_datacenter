@@ -1,52 +1,53 @@
 require_relative '../../test_plugin_helper'
 
 module ForemanDatacenter
+  # Power port templates only exist nested under a device type:
+  # /datacenter/device_types/:device_type_id/power_ports
   class PowerPortTemplatesControllerTest < ActionController::TestCase
     describe ForemanDatacenter::PowerPortTemplatesController do
       setup do
-        @model = ForemanDatacenter::PowerPortTemplate.first
+        @template = ForemanDatacenter::PowerPortTemplate.first
+        @device_type_id = @template.device_type_id
       end
 
-      basic_new_test
-
-      def test_new_submit_button_id
-        get :new, session: set_session_user
-        assert_select "[data-id='aid_datacenter_power_port_templates']"
+      def test_new
+        get :new, params: { device_type_id: @device_type_id }, session: set_session_user
+        assert_response :success
+        assert_select 'form input[type=submit]'
       end
 
-      def test_new_cancel_button_id
-        get :new, session: set_session_user
-        assert_select "[data-id='aid_datacenter_power_port_templates']"
+      def test_new_for_unknown_device_type
+        get :new, params: { device_type_id: 0 }, session: set_session_user
+        assert_response :not_found
       end
-      
+
       def test_create_invalid
-        ForemanDatacenter::PowerPortTemplate.any_instance.stubs(:valid?).returns(false)
-        post :create, params: { :power_port_template => {:name => nil} }, session: set_session_user
+        assert_no_difference 'ForemanDatacenter::PowerPortTemplate.count' do
+          post :create, params: { device_type_id: @device_type_id, power_port_template: { name: nil } }, session: set_session_user
+        end
         assert_template 'new'
       end
 
       def test_create_valid
-        ForemanDatacenter::PowerPortTemplate.any_instance.stubs(:valid?).returns(true)
-        post :create, params: { :power_port_template => {:name => 'test site'} }, session: set_session_user
-        assert_redirected_to power_port_templates_url
+        assert_difference 'ForemanDatacenter::PowerPortTemplate.count', 1 do
+          post :create, params: { device_type_id: @device_type_id, power_port_template: { name: 'PSU9' } }, session: set_session_user
+        end
+        assert_redirected_to device_type_url(@device_type_id)
+        assert_equal 'PSU9', ForemanDatacenter::PowerPortTemplate.order(:id).last.name
       end
 
-      # def test_destroy
-      #   power_port_template = ForemanDatacenter::PowerPortTemplate.first
-      #   # architecture.hosts.delete_all
-      #   # architecture.hostgroups.delete_all
-      #   delete :destroy, params: { :id => power_port_template }, session: set_session_user
-      #   assert_redirected_to power_port_templates_url
-      #   assert !ForemanDatacenter::PowerPortTemplate.exists?(power_port_template.id)
-      # end
-
-      def setup_user
-        @request.session[:user] = users(:one).id
-        users(:one).roles       = [Role.default, Role.find_by_name('Viewer')]
+      def test_destroy
+        assert_difference 'ForemanDatacenter::PowerPortTemplate.count', -1 do
+          delete :destroy, params: { device_type_id: @device_type_id, id: @template.id }, session: set_session_user
+        end
+        assert_redirected_to device_type_url(@device_type_id)
       end
 
-      def get_factory_name
-        :power_port_template
+      def test_users_without_permission_are_denied
+        users(:one).roles = [Role.default]
+        post :create, params: { device_type_id: @device_type_id, power_port_template: { name: 'PSU9' } },
+                      session: { user: users(:one).id, expires_at: 5.minutes.from_now }
+        assert_response :forbidden
       end
     end
   end

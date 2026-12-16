@@ -1,3 +1,4 @@
 object @management_device
 
-attributes :id, :console_url, :login, :password
+# The password is deliberately not part of the API output (it is stored in clear text)
+attributes :id, :console_url, :login

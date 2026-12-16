@@ -18,7 +18,8 @@ module ForemanDatacenter
 	  root_url + section
 	end
       else
-	super
+	# core signature is documentation_url(section = nil, type: 'manual', **options)
+	super(section, **options)
       end
     end
 

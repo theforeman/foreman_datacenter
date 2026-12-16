@@ -15,22 +15,22 @@ module ForemanDatacenter
 
       def test_new_submit_button_id
         get :new, session: set_session_user
-        assert_select "[data-id='aid_datacenter_manufacturers']"
+        assert_select "form#new_manufacturer input[type=submit]"
       end
 
       def test_new_cancel_button_id
         get :new, session: set_session_user
-        assert_select "[data-id='aid_datacenter_manufacturers']"
+        assert_select "a.btn-default[href='/datacenter/manufacturers']", text: /Cancel/
       end
       
       def test_show_edit_button_id
         get :show, params: { :id => ForemanDatacenter::Manufacturer.first.to_param }, session: set_session_user
-        assert_select "[data-id='aid_manufacturers_#{ForemanDatacenter::Manufacturer.first.id}_edit']"
+        assert_select "a.btn-warning[href='/datacenter/manufacturers/#{ForemanDatacenter::Manufacturer.first.id}/edit']"
       end
 
       def test_show_delete_button_id
         get :show, params: { :id => ForemanDatacenter::Manufacturer.first.to_param }, session: set_session_user
-        assert_select "[data-id='aid_datacenter_manufacturers_#{ForemanDatacenter::Manufacturer.first.id}']"
+        assert_select "a#init-modal[data-objecttype='manufacturer'][data-objectid='#{ForemanDatacenter::Manufacturer.first.id}']"
       end
 
       test "should_show_manufacturer" do
@@ -53,7 +53,7 @@ module ForemanDatacenter
 
       def test_edit_submit_button_id
         get :edit, params: { :id => ForemanDatacenter::Manufacturer.first }, session: set_session_user
-        assert_select "[data-id='aid_update_foreman_datacenter_manufacturer']"
+        assert_select "form#edit_manufacturer input[type=submit]"
       end
 
       def test_update_invalid

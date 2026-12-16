@@ -1,3 +1,3 @@
 module ForemanDatacenter
-  VERSION = '0.1.55'.freeze
+  VERSION = '3.0.0'.freeze
 end

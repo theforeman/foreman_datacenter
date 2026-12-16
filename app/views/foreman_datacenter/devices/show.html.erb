@@ -70,7 +70,7 @@
         </tr>
         <tr>
           <td><%= _("Position") %></td>
-          <td><%= @device.positions.join(", ") %> / <%= @device.face %> / <%= @device.side %></td>
+          <td><%= (@device.position.to_i > 0) ? (@device.child? ? "#{@device.position} (Child)" : @device.positions.join(", ")) : 0 %> / <%= @device.face %> / <%= @device.side %></td>
         </tr>
         <tr>
           <td><%= _("Device Type") %></td>
@@ -256,7 +256,10 @@
         <% if @device.management_device %>
             <tr>
               <td><%= _("Console URL") %></td>
-              <td><%= h @device.console_url %></td>
+              <td>
+                <%= link_to @device.console_url, "#{@device.console_url}", target: "_blank" %>
+              </td>
+
             </tr>
             <tr>
               <td><%= _("Login") %></td>
