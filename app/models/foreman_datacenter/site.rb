@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class Site < ActiveRecord::Base
+  class Site < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
     

@@ -1,88 +1,71 @@
-$(window).click(function(event) {
-  if (event.target.id == "init-modal") {
-    var data = $(event.target).data();
-    var object_type = data.objecttype
-    var object_name = data.objectname
-    var object_id = data.objectid
-    var ao = data.associatedobjects
-    var pathname = window.location.pathname; // Returns path only
-    var str = "/" + object_id;
-    var patt = new RegExp(str);
-    var token = $('meta[name="csrf-token"]').attr('content');
-    if (object_type == 'device') {
-      // var checkbox_label = 'Delete associated host ONLY and keep current device as UNASSIGNED!'
-      var checkbox_label = ''
-    } else {
-      var checkbox_label = 'Delete ' +  object_type + ' ONLY'
-    }
+// Delete confirmation dialog shared by the plugin's objects (site, rack, device, ...).
+// Uses the standard Bootstrap/PatternFly modal markup, like the dialogs of core Foreman.
+function dcEscape(text) {
+  return $('<div>').text(text === undefined ? '' : text).html();
+}
 
-    if (!(patt.test(pathname))) {
-      pathname = pathname + str
-    }
-    var move = "<p></p>"
-    var checkbox = ""
-    var text = "You will permanently delete the"
-    text_ao = ""
-    if (object_type == "site" || object_type == "rack" || object_type == "rack_group") {
-      move = '<p>You also can move associated object to another <strong>' + object_type + '</strong> before you destroy it.</p> \
-          <a class="btn btn-block btn-primary modal-btn modal-btn-primary marginbottomsixteen" href="/datacenter/' + object_type + 's/' + object_id + '/move">Move associated objects</a>'
-      checkbox = '<input type="checkbox" name="object_only" id="object_only" value="true" checked="checked">'
-      text = "By unselecting checkbox you will permanently delete the"
-      text_ao = 'with \
-            <strong>ALL</strong> \
-            associated objects' + ao
-    }
+$(document).on('click', '[id=init-modal]', function (event) {
+  event.preventDefault();
 
-    var form = '<div id="myModal" class="modal"> \
-      <div class="modal-content"> \
-        <div class="modal-header"> \
-          <span class="close">&times;</span> \
-          <h4>Are you absolutely sure?</h4> \
-        </div> \
-        <div class="modal-header2"> \
-          <h4>Unexpected bad things will happen if you don’t read this!</h4> \
-        </div> \
-        <div class="modal-body"> \
-          <p>This action \
-            <strong>cannot</strong> \
-            be undone. \
-            ' + text + ' \
-            <strong>' + object_name + '</strong> \
-            ' + text_ao + ' \
-          </p> \
-          <form class="modal-form nonpaddingbottom" action=' + pathname + ' accept-charset="UTF-8" method="post"> \
-            <input type="hidden" name="_method" value="delete"> \
-            <input type="hidden" name="authenticity_token" value=' + token + '> \
-            ' + checkbox + ' \
-            <label>' + checkbox_label + '</label> \
-            <input type="submit" name="commit" value="I understand the consequences, delete this ' + object_type + '" class="btn btn-block btn-danger modal-btn modal-btn-danger"> \
-	  </form> \
-          '+ move +' \
-        </div> \
-      </div> \
-    </div>'
+  var data = $(this).data();
+  var object_type = data.objecttype;
+  var object_name = dcEscape(data.objectname);
+  var object_id = data.objectid;
+  var associated = dcEscape(data.associatedobjects);
+  var token = $('meta[name=csrf-token]').attr('content');
+  var type_label = String(object_type).replace(/_/g, ' ');
 
-    $('#main').append(form).html_safe
-    var modal = $('#myModal');
-    var btn = $('#init-modal');
-    var span = $('.close');
-    modal.css("display","block");
-
-    span.click(function() {
-      modal.css("display","none");
-      $('.modal').remove();
-    });
-
-    $(document).keyup(function(e) {
-      if (e.keyCode === 27) {
-        $('.modal').remove();
-      }
-    });
-
-    $(window).click(function(event) {
-      if (event.target.id == "myModal") {
-        $('.modal').remove();
-      }
-    });
+  var pathname = window.location.pathname;
+  if (!(new RegExp('/' + object_id).test(pathname))) {
+    pathname = pathname + '/' + object_id;
   }
+
+  var body;
+  if (object_type == 'device') {
+    // Deleting a device only ever removes the device record of this plugin.
+    // The Foreman host linked to it (if any) is never touched from here.
+    body = '<p>This will delete the device <strong>' + object_name + '</strong> and its own ' +
+      'interfaces, ports, bays and comments from the datacenter documentation.</p>' +
+      '<p>The Foreman host linked to this device, if any, is <strong>not</strong> deleted.</p>';
+  } else {
+    // Ticked (default) keeps the associated objects; unticked deletes them as well.
+    body = '<p>This will delete the ' + type_label + ' <strong>' + object_name + '</strong>.</p>' +
+      '<div class="checkbox"><label>' +
+      '<input type="checkbox" name="object_only" id="object_only" value="true" checked="checked"> ' +
+      'Keep the associated objects ' + associated + ' (they are only unlinked from this ' + type_label + ')' +
+      '</label></div>' +
+      '<p class="text-danger">Untick the box to delete the associated objects as well.</p>';
+    if (['site', 'rack', 'rack_group'].indexOf(object_type) !== -1) {
+      body += '<p><a href="/datacenter/' + object_type + 's/' + object_id + '/move">' +
+        'Move the associated objects to another ' + type_label + ' first</a></p>';
+    }
+  }
+  body += '<p>This action cannot be undone.</p>';
+
+  var $modal = $(
+    '<div class="modal fade" id="dc-delete-modal" tabindex="-1" role="dialog" aria-labelledby="dc-delete-modal-label">' +
+      '<div class="modal-dialog" role="document">' +
+        '<div class="modal-content">' +
+          '<div class="modal-header">' +
+            '<button type="button" class="close" data-dismiss="modal" aria-label="Close">' +
+              '<span aria-hidden="true">&times;</span></button>' +
+            '<h4 class="modal-title" id="dc-delete-modal-label">Delete ' + type_label + ' ' + object_name + '?</h4>' +
+          '</div>' +
+          '<form action="' + pathname + '" accept-charset="UTF-8" method="post">' +
+            '<input type="hidden" name="_method" value="delete">' +
+            '<input type="hidden" name="authenticity_token" value="' + token + '">' +
+            '<div class="modal-body">' + body + '</div>' +
+            '<div class="modal-footer">' +
+              '<button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>' +
+              '<input type="submit" name="commit" value="Delete" class="btn btn-danger">' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+
+  $('body').append($modal);
+  $modal.on('hidden.bs.modal', function () { $modal.remove(); });
+  $modal.modal('show');
 });

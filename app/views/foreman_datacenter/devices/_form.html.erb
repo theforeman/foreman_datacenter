@@ -1,5 +1,7 @@
 <%= form_for @device, as: :device, url: (@device.new_record? ? devices_path : device_path(@device)) do |f| %>
     <%= base_errors_for @device %>
+    <%# keeps the link to the Foreman host when importing a host into a device %>
+    <%= f.hidden_field :host_id %>
 
     <!-- Device -->
     <div class="panel panel-default">
@@ -33,7 +35,7 @@
         <div id="device-types-container">
           <%= device_types_for_device_form f, @device.manufacturer_id, @device.device_type_id %>
         </div>
-        <%= text_f f, :serial, help_inline: 'Chassis serial number' %>
+        <%= text_f f, :serial, help_inline: _('Serial number of this device itself (e.g. the Dell service tag)') %>
       </div>
     </div>
 

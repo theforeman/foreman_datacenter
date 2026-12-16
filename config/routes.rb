@@ -5,67 +5,70 @@ Foreman::Application.routes.draw do
     # new v2 routes that point to v2
     scope "(:apiv)", :module => :v2, :defaults => {:apiv => 'v2'}, :apiv => /v2/, :constraints => ApiConstraints.new(:version => 2, :default => true) do
       scope 'foreman_datacenter', module: :foreman_datacenter do
-        resources :console_port_templates, :except => [:new, :edit]
-        resources :console_server_port_templates, :except => [:new, :edit]
-        resources :interface_templates, :except => [:new, :edit]
-        resources :device_bay_templates, :except => [:new, :edit]
-        resources :power_outlet_templates, :except => [:new, :edit]
-        resources :power_port_templates, :except => [:new, :edit]
-        resources :device_types, :except => [:new, :edit]
-        resources :devices do
+        api_only = { except: [:new, :edit] }
+
+        resources :sites, **api_only
+        resources :racks, **api_only
+        resources :rack_groups, **api_only
+        resources :device_roles, **api_only
+        resources :manufacturers, **api_only
+        resources :platforms, **api_only
+        resources :device_types, **api_only
+        resources :devices, **api_only do
           member do
             delete :destroy_interfaces
-            get :sync_interfaces_with_host
+            put :sync_interfaces_with_host
           end
         end
-        resources :console_ports, :except => [:new, :edit] do
-          member do
-            patch :connect, :disconnect, :connected, :planned
-          end
-        end
-        resources :console_server_ports, :except => [:new, :edit] do
-          member do
-            patch :connect, :disconnect
-          end
-        end
-        resources :device_bays, :except => [:new, :edit] do
+        resources :device_bays, **api_only do
           member do
             patch :populate
             delete :depopulate
           end
         end
-        resources :device_interfaces, :except => [:new, :edit] do
+        resources :device_interfaces, **api_only do
           resources :device_interface_connections, only: [:create]
         end
-
-        resources :device_interface_connections, :except => [:new, :edit] do
+        resources :device_interface_connections, only: [:index, :show, :destroy] do
           member do
-            patch :planned, :connected
+            patch :planned
+            patch :connected
           end
         end
-        resources :device_interface_connections, only: [:index], path: 'connections' do
-          get :interfaces, on: :collection
-        end
+        # alias of the documented path /foreman_datacenter/connections
+        resources :device_interface_connections, only: [:index], path: 'connections'
 
-        resources :device_modules, :except => [:new, :edit]
-        resources :management_devices, :except => [:new, :edit]
-
-        resources :power_outlets, :except => [:new, :edit] do
-         member do
-           patch :connect, :disconnect
-         end
-        end
-        resources :sites, except: [:new, :edit]
-        resources :racks, :except => [:new, :edit]
-        resources :rack_groups, :except => [:new, :edit]
-        resources :manufacturers, :except => [:new, :edit]
-        resources :platforms, :except => [:new, :edit]
-        resources :device_roles, :except => [:new, :edit]
-        resources :power_ports, :except => [:new, :edit] do
+        resources :device_modules, **api_only
+        resources :management_devices, **api_only
+        resources :power_ports, **api_only do
           member do
-            patch :connect, :disconnect, :connected, :planned
+            patch :connect, :connected, :disconnect, :planned
           end
         end
+        resources :power_outlets, **api_only do
+          member do
+            patch :connect, :disconnect
+          end
+        end
+        resources :console_ports, **api_only do
+          member do
+            patch :connect, :connected, :disconnect, :planned
+          end
+        end
+        resources :console_server_ports, **api_only do
+          member do
+            patch :connect, :disconnect
+          end
+        end
+
+        # Templates of a device type: no update
+        template_actions = { only: [:index, :show, :create, :destroy] }
+        resources :device_bay_templates, **template_actions
+        resources :interface_templates, **template_actions
+        resources :power_port_templates, **template_actions
+        resources :power_outlet_templates, **template_actions
+        resources :console_port_templates, **template_actions
+        resources :console_server_port_templates, **template_actions
       end
     end
   end

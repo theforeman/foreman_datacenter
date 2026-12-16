@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class Rack < ActiveRecord::Base
+  class Rack < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 
@@ -12,7 +12,6 @@ module ForemanDatacenter
     validates :facility_id, length: { maximum: 30 }
     validates :height, presence: true
     validates_numericality_of :height, only_integer: true, greater_than: 0
-    validate :correct_position
 
     scoped_search on: :name, complete_value: true
     scoped_search on: :height, validator: ScopedSearch::Validators::INTEGER
@@ -44,8 +43,11 @@ module ForemanDatacenter
       device_sorting(result)
     end
 
+    # Devices without a position in the rack. A device that is installed in the bay of a parent
+    # device (a blade in its chassis) is placed by its parent, so it is not unpositioned.
     def unpositioned_devices
-      devices.where(position: nil).or(devices.where(position: "0")).to_a
+      installed = ForemanDatacenter::DeviceBay.where.not(installed_device_id: nil).select(:installed_device_id)
+      devices.where(position: nil).or(devices.where(position: "0")).where.not(id: installed).to_a
     end
 
     def devices_count

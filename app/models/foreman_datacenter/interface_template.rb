@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class InterfaceTemplate < ActiveRecord::Base
+  class InterfaceTemplate < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class PowerOutletTemplate < ActiveRecord::Base
+  class PowerOutletTemplate < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

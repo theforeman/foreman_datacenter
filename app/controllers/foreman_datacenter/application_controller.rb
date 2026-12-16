@@ -70,32 +70,24 @@ module ForemanDatacenter
     #   base.paginate(:page => params[:page], :per_page => params[:per_page])
     # end
 
+    # These actions are not covered by Foreman's standard create/edit/view mapping. The record
+    # lookup (scope_for) builds a permission name from this value, so it must be one that
+    # exists: all of them change an existing record, hence 'edit' (e.g. edit_power_ports).
+    EDIT_LEVEL_ACTIONS = %w[new_connection connect connected planned disconnect
+                            populate_new populate depopulate move update_associated_objects].freeze
+    # read-only actions that are not index/show
+    VIEW_LEVEL_ACTIONS = %w[welcome racks export_to_csv].freeze
+
     def action_permission
-      case params[:action]
-        when 'new_connection'
-          'new_connection'
-        when 'connect'
-          'connect'
-        when 'planned'
-          'planned'
-        when 'connected'
-          'connected'
-        when 'disconnect'
-          'disconnect'
-        when 'populate_new'
-          'populate_new'
-        when 'depopulate'
-          'depopulate'
-        when 'populate'
-          'populate'
-        when 'move'
-          'move'
-        when 'racks'
-          'racks'
-        when 'export_to_csv'
-          'export_to_csv'
-        else
-          super
+      if EDIT_LEVEL_ACTIONS.include?(params[:action])
+        'edit'
+      elsif VIEW_LEVEL_ACTIONS.include?(params[:action])
+        'view'
+      elsif controller_name == 'device_interface_connections' && params[:action] == 'destroy'
+        # there is no destroy_device_interface_connections; edit_device_interface_connections grants destroy
+        'edit'
+      else
+        super
       end
     end
 

@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class RackGroup < ActiveRecord::Base
+  class RackGroup < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

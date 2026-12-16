@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class DeviceInterfaceConnection < ActiveRecord::Base
+  class DeviceInterfaceConnection < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

@@ -42,7 +42,9 @@ module ForemanDatacenter
     end
 
     def create
-      @device = ForemanDatacenter::Device.new(device_params.merge(host_id: params[:host_id]))
+      attributes = device_params
+      attributes = attributes.merge(host_id: params[:host_id]) if params[:host_id].present?
+      @device = ForemanDatacenter::Device.new(attributes)
 
       if @device.save
         process_success success_redirect: device_url(@device)

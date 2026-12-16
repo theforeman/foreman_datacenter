@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class DeviceBayTemplate < ActiveRecord::Base
+  class DeviceBayTemplate < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 

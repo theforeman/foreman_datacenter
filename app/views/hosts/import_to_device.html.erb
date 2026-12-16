@@ -1,10 +1,4 @@
-<div class="row form-group">
-  <div class="title_filter col-md-6">
-    <%= render "common/searchbar",
-               auto_complete_controller_name: 'import_to_device' %>
-  </div>
-</div>
-
+<%# The search bar is rendered by Foreman's layout (mount_search_bar) %>
 <% if @target_device %>
     <div class="row form-group">
       <div class="col-md-12">
@@ -29,7 +23,7 @@
       <tr>
         <td><%= link_to host %></td>
         <td><%= h host.operatingsystem %></td>
-        <td><%= h host.environment %></td>
+        <td><%= h host.try(:environment) %></td>
         <td><%= host.try(:model).try(:name) %></td>
         <td class="text-right">
           <% if @target_device %>

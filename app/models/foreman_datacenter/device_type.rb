@@ -1,5 +1,5 @@
 module ForemanDatacenter
-  class DeviceType < ActiveRecord::Base
+  class DeviceType < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
 
@@ -12,7 +12,7 @@ module ForemanDatacenter
     has_many :power_port_templates, :class_name => 'ForemanDatacenter::PowerPortTemplate', dependent: :destroy
     has_many :console_server_port_templates, :class_name => 'ForemanDatacenter::ConsoleServerPortTemplate', dependent: :destroy
     has_many :power_outlet_templates, :class_name => 'ForemanDatacenter::PowerOutletTemplate', dependent: :destroy
-    has_many :device_bay_templates, :class_name => 'ForemanDatacenter::DeviceBayTemplate', dependent: :destroy
+    has_many :device_bay_templates, -> { order(:id) }, :class_name => 'ForemanDatacenter::DeviceBayTemplate', dependent: :destroy
 
     validates :manufacturer_id, presence: true
     validates :model, presence: true, length: { maximum: 50 }
