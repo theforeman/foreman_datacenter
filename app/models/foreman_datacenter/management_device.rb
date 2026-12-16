@@ -1,7 +1,11 @@
 module ForemanDatacenter
-  class ManagementDevice < ActiveRecord::Base
+  class ManagementDevice < ForemanDatacenter::ApplicationRecord
     include ScopedSearchExtensions
     include Authorizable
+    include Encryptable
+
+    # The console password is stored encrypted (Foreman's encryption key); the getter decrypts it
+    encrypts :password
 
     belongs_to :device, :class_name => 'ForemanDatacenter::Device'
 
