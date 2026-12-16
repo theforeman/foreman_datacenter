@@ -58,7 +58,7 @@ module Api
 
         def connect
           power_port = ::ForemanDatacenter::PowerPort.find(params[:power_port_id])
-          power_port.connect(
+          process_response power_port.connect(
             @power_outlet,
             params[:connection_status]
           )

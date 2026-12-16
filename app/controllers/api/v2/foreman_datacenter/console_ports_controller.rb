@@ -12,8 +12,7 @@ module Api
         api :GET, "/foreman_datacenter/console_ports/", N_("List all ConsolePorts")
 
         def index
-          # only connected/planned ports
-          @console_ports = resource_scope_for_index.where.not(console_server_port_id: nil)
+          @console_ports = resource_scope_for_index
         end
 
         api :GET, "/foreman_datacenter/console_ports/:id/", N_("Show a ConsolePort")
@@ -60,7 +59,7 @@ module Api
 
 	def connect
           console_server_port = ::ForemanDatacenter::ConsoleServerPort.find(params[:console_server_port_id])
-          @console_port.connect(
+          process_response @console_port.connect(
             console_server_port,
             params[:connection_status]
           )
@@ -89,6 +88,16 @@ module Api
 	def planned
           process_response @console_port.planned!
 	end
+
+        private
+
+        # The index lists only connected/planned ports, like the connection pages of the UI.
+        # The filter is part of the scope (not applied after pagination), so that the
+        # total/subtotal in the response match the results.
+        def resource_scope(options = {})
+          scope = super
+          action_name == 'index' ? scope.where.not(console_server_port_id: nil) : scope
+        end
       end
     end
   end

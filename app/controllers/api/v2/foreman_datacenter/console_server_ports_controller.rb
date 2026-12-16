@@ -58,7 +58,7 @@ module Api
 
 	def connect
           console_port = ::ForemanDatacenter::ConsolePort.find(params[:console_port_id])
-          console_port.connect(
+          process_response console_port.connect(
             @console_server_port,
             params[:connection_status]
           )

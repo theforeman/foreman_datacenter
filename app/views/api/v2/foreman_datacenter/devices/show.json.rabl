@@ -42,11 +42,12 @@ child :device_bays do
   extends "api/v2/foreman_datacenter/device_bays/base"
 end
 
-child :device_interfaces do
+# the Device associations are named interfaces/modules; keep the JSON keys device_interfaces/device_modules
+child :interfaces => :device_interfaces do
   extends "api/v2/foreman_datacenter/device_interfaces/base"
 end
 
-child :device_modules do
+child :modules => :device_modules do
   extends "api/v2/foreman_datacenter/device_modules/base"
 end
 
@@ -56,8 +57,4 @@ end
 
 child :power_outlets do
   extends "api/v2/foreman_datacenter/power_outlets/base"
-end
-
-child :interfaces do
-  extends "api/v2/foreman_datacenter/interfaces/base"
 end

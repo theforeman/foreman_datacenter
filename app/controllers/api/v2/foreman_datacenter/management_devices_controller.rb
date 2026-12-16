@@ -33,8 +33,8 @@ module Api
 	param_group :management_device, :as => :create
 
 	def create
-	  @management_device = ::ForemanDatacenter::ManagementDevice.new(management_device_params)#.merge(device_id: params[]))
-          process_response @management_device.save
+	  @management_device = ::ForemanDatacenter::ManagementDevice.new(management_device_params)
+	  process_response @management_device.save
 	end
 
 	api :PUT, "/foreman_datacenter/management_devices/:id/", N_("Update a management_device")
